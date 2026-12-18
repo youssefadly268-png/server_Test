@@ -2,40 +2,38 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>API Test Client</title>
+    <title>API Status Monitor</title>
 </head>
 <body>
-    <h2>Send Data to Local Server</h2>
-    <button onclick="sendRequest()">Send to Server</button>
-
-    <h3>Server Response:</h3>
-    <p id="responseOutput">Waiting for request...</p>
+    <h2>Server Status</h2>
+    <p id="statusCode">Checking...</p>
+    <pre id="responseBody"></pre>
 
     <script>
-        async function sendRequest() {
-            const inputVal = "request";
-            const outputElement = document.getElementById('responseOutput');
+        const API_URL = 'http://192.168.1.3:5000/api/process';
+
+        async function checkStatus() {
+            const statusEl = document.getElementById('statusCode');
+            const bodyEl = document.getElementById('responseBody');
 
             try {
-                // Send a POST request to your backend server's API
-                const response = await fetch('http://192.168.1.3:5000/api/process', {
+                const response = await fetch(API_URL, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ text: inputVal })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: 'health' })
                 });
 
-                // Wait for the server's JSON response
-                const data = await response.json();
-                
-                // Display the response on the webpage
-                outputElement.innerText = data.reply;
-            } catch (error) {
-                outputElement.innerText = 'Error connecting to server. Is it running?';
-                console.error(error);
+                statusEl.textContent = `HTTP Status: ${response.status} ${response.statusText}`;
+
+                const text = await response.text();
+                bodyEl.textContent = text;
+            } catch (err) {
+                statusEl.textContent = 'Request Failed (Network / CORS / Server Down)';
+                bodyEl.textContent = err.message;
             }
         }
+
+        checkStatus();
     </script>
 </body>
 </html>
