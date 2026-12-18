@@ -6,7 +6,6 @@
 </head>
 <body>
     <h2>Send Data to Local Server</h2>
-    <input type="text" id="userInput" placeholder="Type something...">
     <button onclick="sendRequest()">Send to Server</button>
 
     <h3>Server Response:</h3>
@@ -14,7 +13,7 @@
 
     <script>
         async function sendRequest() {
-            const inputVal = document.getElementById('userInput').value;
+            const inputVal = "request";
             const outputElement = document.getElementById('responseOutput');
 
             try {
