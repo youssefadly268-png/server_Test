@@ -1,40 +1,1085 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Connection Check</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureBridge — Control Panel &amp; HTML Downloader</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #171b24;
+    --surface-2: #1f2532;
+    --border: #2c3547;
+    --text: #e8ecf4;
+    --muted: #98a2b8;
+    --accent: #4f8cff;
+    --accent-hover: #6aa0ff;
+    --ok: #2ecc71;
+    --warn: #f5a623;
+    --err: #ff5c6c;
+    --radius: 10px;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+  [data-theme="light"] {
+    --bg: #eef2f7;
+    --surface: #ffffff;
+    --surface-2: #f4f6fa;
+    --border: #d5dce6;
+    --text: #1c2433;
+    --muted: #5a657a;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --ok: #15803d;
+    --warn: #b45309;
+    --err: #dc2626;
+    --shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+  }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.err { background: var(--err); box-shadow: 0 0 8px var(--err); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 18px 16px 48px;
+  }
+  nav.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  nav.tabs button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+  nav.tabs button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 1.05rem;
+  }
+  .card h3 {
+    margin: 14px 0 8px;
+    font-size: 0.94rem;
+    color: var(--muted);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .stat .label { font-size: 0.78rem; color: var(--muted); }
+  .stat .value { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: 8px 0 4px;
+  }
+  input, textarea, select {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+  textarea { min-height: 92px; resize: vertical; }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn.danger {
+    background: transparent;
+    color: var(--err);
+    border-color: var(--err);
+  }
+  .btn.small { padding: 5px 10px; font-size: 0.8rem; }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    word-break: break-all;
+  }
+  pre.out {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow: auto;
+    max-height: 300px;
+    white-space: pre-wrap;
+    margin: 10px 0 0;
+  }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item-row {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .item-main { flex: 1; min-width: 220px; }
+  .item-title { font-weight: 700; margin-bottom: 3px; }
+  .item-meta { font-size: 0.78rem; color: var(--muted); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .toast {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    z-index: 50;
+    font-size: 0.88rem;
+    max-width: 380px;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.ok { border-color: var(--ok); }
+  .toast.err { border-color: var(--err); }
+  .warn-box {
+    background: rgba(245, 166, 35, 0.12);
+    border: 1px solid var(--warn);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    margin-top: 10px;
+    display: none;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-weight: 600; }
+  .chk-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .chk-inline input { width: auto; }
+</style>
 </head>
 <body>
-    <button id="checkBtn" onclick="checkConnection()">Check Connection</button>
-    <p id="result">Click the button to test.</p>
+<header>
+  <div class="brand">
+    <span id="statusDot" class="dot"></span>
+    <span>SecureBridge</span>
+  </div>
+  <div class="header-right">
+    <span id="statusText">Not connected</span>
+    <button id="themeBtn" class="btn secondary small" type="button">Light Mode</button>
+  </div>
+</header>
 
-    <script>
-        const API_URL = '  https://oasis-monster-colored-bid.trycloudflare.com/api/process';
-        async function checkConnection() {
-            const btn = document.getElementById('checkBtn');
-            const result = document.getElementById('result');
+<div class="container">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="downloads" class="active">Releases &amp; Downloader</button>
+    <button type="button" data-tab="connect">Connect &amp; Auth</button>
+    <button type="button" data-tab="data">Data (CRUD)</button>
+    <button type="button" data-tab="methods">Methods</button>
+    <button type="button" data-tab="files">Files</button>
+    <button type="button" data-tab="system">System &amp; Logs</button>
+  </nav>
 
-            btn.disabled = true;
-            result.textContent = 'Checking...';
+  <!-- RELEASES & DOWNLOADER -->
+  <section id="tab-downloads" class="panel active">
+    <div class="card">
+      <h2>Standalone Release Downloader</h2>
+      <p style="margin:0 0 12px; color:var(--muted); font-size:0.9rem;">
+        Download the standalone PC server executable, Android Qt APK release, or save this HTML downloader.
+        Verify integrity using the SHA-256 checksums below.
+      </p>
+      <div class="row" style="margin-top:0; margin-bottom:12px;">
+        <button class="btn secondary small" type="button" id="refreshReleasesBtn">Refresh Releases</button>
+        <button class="btn secondary small" type="button" id="dlExportJsonTop">Export Data (.json)</button>
+        <button class="btn secondary small" type="button" id="dlExportCsvTop">Export Data (.csv)</button>
+      </div>
+      <div id="releasesList" class="list"></div>
+    </div>
 
-            try {
-                const response = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: 'ping' })
-                });
+    <div class="card">
+      <h2>Quick Start (Safer Connection)</h2>
+      <ol style="margin:0; padding-left:20px; font-size:0.9rem; color:var(--muted);">
+        <li>Run <code>SecureBridge-Server.exe --tunnel</code> (or <code>Start-SecureBridge.bat</code>) on your PC.</li>
+        <li>Copy the HTTPS URL (<code>https://*.trycloudflare.com</code>) and the <strong>6-digit Pairing Code</strong> (or API Token) printed in the PC console.</li>
+        <li>Open <strong>Connect &amp; Auth</strong> here or in the <strong>SecureBridge Android Qt App</strong>, pair once, and enjoy encrypted, token-authenticated access.</li>
+      </ol>
+    </div>
+  </section>
 
-                if (response.ok) {
-                    result.textContent = `Connected (HTTP ${response.status})`;
-                } else {
-                    result.textContent = `Not Connected (HTTP ${response.status} ${response.statusText})`;
-                }
-            } catch (err) {
-                result.textContent = `Not Connected (${err.message})`;
-            } finally {
-                btn.disabled = false;
-            }
-        }
-    </script>
+  <!-- CONNECT & AUTH -->
+  <section id="tab-connect" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Server Connection</h2>
+        <label for="serverUrl">Server URL (HTTPS recommended)</label>
+        <input id="serverUrl" type="url" placeholder="https://your-tunnel.trycloudflare.com">
+        <div id="httpWarn" class="warn-box">
+          Warning: Plain <code>http://</code> to a remote address is unsafe. Use HTTPS (e.g. Cloudflare Tunnel) or localhost.
+        </div>
+
+        <label for="apiToken">API Token (Bearer)</label>
+        <div class="row" style="margin-top:0; flex-wrap:nowrap;">
+          <input id="apiToken" type="password" placeholder="Paste your API token or pair with a 6-digit code">
+          <button id="toggleTokenBtn" class="btn secondary small" type="button">Show</button>
+        </div>
+
+        <label class="chk-inline">
+          <input id="rememberToken" type="checkbox">
+          Remember token on this browser (localStorage)
+        </label>
+
+        <div class="row">
+          <button id="checkHealthBtn" class="btn secondary" type="button">Ping Server</button>
+          <button id="verifyAuthBtn" class="btn" type="button">Verify &amp; Connect</button>
+          <button id="disconnectBtn" class="btn danger" type="button">Clear Token</button>
+        </div>
+        <pre id="connectOutput" class="out">Enter your server URL and token (or pair below).</pre>
+      </div>
+
+      <div class="card">
+        <h2>Safe 6-Digit Pairing</h2>
+        <p style="margin:0 0 8px; color:var(--muted); font-size:0.86rem;">
+          Exchange the single-use 6-digit code printed by your PC server for your API token.
+        </p>
+        <label for="pairCode">One-Time 6-Digit Code</label>
+        <input id="pairCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+        <div class="row">
+          <button id="pairBtn" class="btn" type="button">Pair Device</button>
+        </div>
+
+        <h3>Security Actions (Requires Auth)</h3>
+        <div class="row">
+          <button id="newPairCodeBtn" class="btn secondary small" type="button">New Pairing Code</button>
+          <button id="rotateTokenBtn" class="btn danger small" type="button">Rotate API Token</button>
+        </div>
+        <pre id="pairOutput" class="out">No pairing action yet.</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- DATA (CRUD) -->
+  <section id="tab-data" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2 id="itemFormTitle">Add Data Item</h2>
+        <input id="editItemId" type="hidden">
+        <label for="itemTitle">Title</label>
+        <input id="itemTitle" type="text" placeholder="e.g. Sensor reading, task, note...">
+        <label for="itemCategory">Category</label>
+        <input id="itemCategory" type="text" value="general" placeholder="general, notes, tasks...">
+        <label for="itemTags">Tags (comma separated)</label>
+        <input id="itemTags" type="text" placeholder="android, urgent">
+        <label for="itemContent">Content</label>
+        <textarea id="itemContent" placeholder="Enter your data here..."></textarea>
+        <div class="row">
+          <button id="saveItemBtn" class="btn" type="button">Save Item</button>
+          <button id="cancelEditBtn" class="btn secondary" type="button" style="display:none;">Cancel Edit</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Export &amp; Search</h2>
+        <label for="searchItems">Search items</label>
+        <input id="searchItems" type="search" placeholder="Search title, content, or tags...">
+        <label for="filterCategory">Filter by category</label>
+        <select id="filterCategory">
+          <option value="">All categories</option>
+        </select>
+        <div class="row">
+          <button id="refreshItemsBtn" class="btn" type="button">Refresh</button>
+          <button id="exportJsonBtn" class="btn secondary" type="button">Download JSON</button>
+          <button id="exportCsvBtn" class="btn secondary" type="button">Download CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Stored Items (<span id="itemsCount">0</span>)</h2>
+      <div id="itemsList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- METHODS -->
+  <section id="tab-methods" class="panel">
+    <div class="card">
+      <h2>Run Safe Python Server Method</h2>
+      <div class="grid-2">
+        <div>
+          <label for="methodSelect">Method</label>
+          <select id="methodSelect"></select>
+          <p id="methodDesc" style="font-size:0.84rem; color:var(--muted); margin:6px 0 0;"></p>
+        </div>
+        <div>
+          <label for="methodParams">Optional Params (JSON object)</label>
+          <input id="methodParams" class="mono" type="text" value="{}" placeholder='{"title":"My Note","category":"quick"}'>
+        </div>
+      </div>
+      <label for="methodInput">Input Text</label>
+      <textarea id="methodInput" placeholder="Enter text or data to send to the Python method..."></textarea>
+      <div class="row">
+        <button id="runMethodBtn" class="btn" type="button">Run Method</button>
+        <button id="refreshMethodsBtn" class="btn secondary" type="button">Reload Methods</button>
+        <button id="copyMethodOutBtn" class="btn secondary" type="button">Copy Output</button>
+      </div>
+      <pre id="methodOutput" class="out">Select a method and click Run Method.</pre>
+    </div>
+  </section>
+
+  <!-- FILES -->
+  <section id="tab-files" class="panel">
+    <div class="card">
+      <h2>Upload File to PC</h2>
+      <p style="margin:0 0 8px; color:var(--muted); font-size:0.85rem;">
+        Files are sanitized, stored with UUID names inside the sandboxed <code>data/storage/</code> folder, and hashed with SHA-256.
+      </p>
+      <input id="fileInput" type="file">
+      <div class="row">
+        <button id="uploadFileBtn" class="btn" type="button">Upload File</button>
+        <button id="refreshFilesBtn" class="btn secondary" type="button">Refresh List</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Stored Files (<span id="filesCount">0</span>)</h2>
+      <div id="filesList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- SYSTEM & LOGS -->
+  <section id="tab-system" class="panel">
+    <div class="card">
+      <div class="row" style="margin-top:0; justify-content:space-between;">
+        <h2 style="margin:0;">PC Status &amp; Server Info</h2>
+        <button id="refreshSystemBtn" class="btn secondary small" type="button">Refresh</button>
+      </div>
+      <div id="systemStats" class="stats-grid" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Audit Logs</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Time (UTC)</th><th>IP</th><th>Action</th><th>Status</th><th>Detail</th></tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    methods: [],
+    categories: [],
+    connected: false,
+    tokenKey: "securebridge_token",
+    urlKey: "securebridge_url",
+    themeKey: "securebridge_theme"
+  };
+
+  function toast(msg, kind = "ok") {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast show " + (kind === "err" ? "err" : "ok");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.className = "toast"; }, 3600);
+  }
+
+  function fmtBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB"];
+    let i = 0, n = bytes;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? n : n.toFixed(2)) + " " + units[i];
+  }
+
+  function getBaseUrl() {
+    return $("serverUrl").value.trim().replace(/\/+$/, "");
+  }
+
+  function getToken() {
+    return $("apiToken").value.trim();
+  }
+
+  function saveCredentials() {
+    const url = getBaseUrl();
+    const tok = getToken();
+    if (url) localStorage.setItem(state.urlKey, url);
+    if ($("rememberToken").checked && tok) {
+      localStorage.setItem(state.tokenKey, tok);
+      sessionStorage.removeItem(state.tokenKey);
+    } else if (tok) {
+      sessionStorage.setItem(state.tokenKey, tok);
+      localStorage.removeItem(state.tokenKey);
+    }
+    checkUrlWarning();
+  }
+
+  function checkUrlWarning() {
+    const url = getBaseUrl();
+    const isUnsafe = /^http:\/\//i.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost|\d+\.\d+\.\d+\.\d+)/i.test(url);
+    $("httpWarn").style.display = isUnsafe ? "block" : "none";
+  }
+
+  function setStatus(kind, text) {
+    const dot = $("statusDot");
+    dot.className = "dot " + (kind || "");
+    $("statusText").textContent = text;
+    state.connected = (kind === "ok");
+  }
+
+  async function apiFetch(path, options = {}, requireAuth = true) {
+    const base = getBaseUrl();
+    if (!base) throw new Error("Enter a Server URL in Connect & Auth first.");
+    const headers = Object.assign({}, options.headers || {});
+    if (requireAuth) {
+      const tok = getToken();
+      if (!tok) throw new Error("API Token required. Connect or pair first.");
+      headers["Authorization"] = "Bearer " + tok;
+    }
+    if (options.json !== undefined) {
+      headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(options.json);
+      delete options.json;
+    }
+    const resp = await fetch(base + path, Object.assign({}, options, { headers }));
+    if (options.raw) return resp;
+    const text = await resp.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { raw: text }; }
+    if (!resp.ok) {
+      throw new Error(data.error || ("HTTP " + resp.status + " " + resp.statusText));
+    }
+    return data;
+  }
+
+  async function downloadWithAuth(path, fallbackName) {
+    try {
+      const resp = await apiFetch(path, { raw: true }, true);
+      if (!resp.ok) {
+        const errText = await resp.text();
+        let msg = "HTTP " + resp.status;
+        try { msg = JSON.parse(errText).error || msg; } catch (_) {}
+        throw new Error(msg);
+      }
+      const blob = await resp.blob();
+      const cd = resp.headers.get("Content-Disposition") || "";
+      const match = cd.match(/filename="?([^";]+)"?/i);
+      const filename = match ? match[1] : fallbackName;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast("Downloaded " + filename);
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+
+  function makeEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  // --- Tabs ---
+  document.querySelectorAll("#tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#tabs button").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("tab-" + btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "downloads") loadReleases();
+      if (btn.dataset.tab === "data" && state.connected) loadItems();
+      if (btn.dataset.tab === "methods" && state.connected) loadMethods();
+      if (btn.dataset.tab === "files" && state.connected) loadFiles();
+      if (btn.dataset.tab === "system" && state.connected) loadSystem();
+    });
+  });
+
+  // --- Theme ---
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("themeBtn").textContent = theme === "light" ? "Dark Mode" : "Light Mode";
+    localStorage.setItem(state.themeKey, theme);
+  }
+  $("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") || "dark";
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  // --- Releases ---
+  async function loadReleases() {
+    const container = $("releasesList");
+    container.textContent = "";
+    const base = getBaseUrl();
+    if (!base || !/^https?:/i.test(base)) {
+      container.appendChild(makeEl("div", "item-meta", "Open this page from your running SecureBridge server or enter a valid Server URL in Connect & Auth to fetch live release packages."));
+      return;
+    }
+    try {
+      const data = await apiFetch("/api/releases", {}, false);
+      if (!data.releases || !data.releases.length) {
+        container.appendChild(makeEl("div", "item-meta", "No release artifacts found in server release/ folder yet."));
+        return;
+      }
+      data.releases.forEach((rel) => {
+        const row = makeEl("div", "item-row");
+        const main = makeEl("div", "item-main");
+        const titleLine = makeEl("div", "item-title");
+        titleLine.appendChild(makeEl("span", "badge", rel.kind));
+        titleLine.appendChild(document.createTextNode(rel.name));
+        main.appendChild(titleLine);
+        main.appendChild(makeEl("div", "item-meta", "Size: " + fmtBytes(rel.size_bytes)));
+        main.appendChild(makeEl("div", "item-meta mono", "SHA-256: " + rel.sha256));
+
+        const actions = makeEl("div", "row");
+        actions.style.marginTop = "0";
+        const dl = makeEl("a", "btn small", "Download");
+        dl.href = base + rel.download_url;
+        dl.setAttribute("download", rel.name);
+        const cp = makeEl("button", "btn secondary small", "Copy SHA-256");
+        cp.type = "button";
+        cp.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(rel.sha256);
+          toast("SHA-256 copied");
+        });
+        actions.appendChild(dl);
+        actions.appendChild(cp);
+
+        row.appendChild(main);
+        row.appendChild(actions);
+        container.appendChild(row);
+      });
+    } catch (err) {
+      container.appendChild(makeEl("div", "item-meta", "Could not load releases: " + err.message));
+    }
+  }
+
+  // --- Connect & Auth ---
+  $("toggleTokenBtn").addEventListener("click", () => {
+    const inp = $("apiToken");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("toggleTokenBtn").textContent = show ? "Hide" : "Show";
+  });
+  $("serverUrl").addEventListener("input", checkUrlWarning);
+
+  $("checkHealthBtn").addEventListener("click", async () => {
+    saveCredentials();
+    try {
+      const data = await apiFetch("/api/health", {}, false);
+      $("connectOutput").textContent = JSON.stringify(data, null, 2);
+      setStatus("warn", "Server reachable (auth required)");
+      toast("Server is reachable");
+      loadReleases();
+    } catch (err) {
+      $("connectOutput").textContent = "Error: " + err.message;
+      setStatus("err", "Offline");
+      toast(err.message, "err");
+    }
+  });
+
+  $("verifyAuthBtn").addEventListener("click", async () => {
+    saveCredentials();
+    try {
+      const data = await apiFetch("/api/auth/verify", { method: "POST" }, true);
+      $("connectOutput").textContent = JSON.stringify(data, null, 2);
+      setStatus("ok", "Connected & Authenticated");
+      toast("Authenticated successfully");
+      loadItems();
+      loadMethods();
+      loadFiles();
+      loadSystem();
+    } catch (err) {
+      $("connectOutput").textContent = "Auth Error: " + err.message;
+      setStatus("err", "Auth failed");
+      toast(err.message, "err");
+    }
+  });
+
+  $("disconnectBtn").addEventListener("click", () => {
+    $("apiToken").value = "";
+    localStorage.removeItem(state.tokenKey);
+    sessionStorage.removeItem(state.tokenKey);
+    setStatus("", "Disconnected");
+    $("connectOutput").textContent = "Token cleared from browser.";
+    toast("Cleared saved token");
+  });
+
+  $("pairBtn").addEventListener("click", async () => {
+    saveCredentials();
+    const code = $("pairCode").value.trim();
+    try {
+      const data = await apiFetch("/api/pair", { method: "POST", json: { code } }, false);
+      $("apiToken").value = data.token;
+      $("pairCode").value = "";
+      saveCredentials();
+      $("pairOutput").textContent = "Paired! API token saved securely for this session.";
+      setStatus("ok", "Connected & Paired");
+      toast("Device paired successfully");
+      loadItems();
+      loadMethods();
+    } catch (err) {
+      $("pairOutput").textContent = "Pairing failed: " + err.message;
+      toast(err.message, "err");
+    }
+  });
+
+  $("newPairCodeBtn").addEventListener("click", async () => {
+    try {
+      const data = await apiFetch("/api/auth/new-pair-code", { method: "POST" }, true);
+      $("pairOutput").textContent = "New 6-digit pairing code: " + data.code + "\nExpires in: " + data.expires_in + "s";
+      toast("Generated pairing code: " + data.code);
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+
+  $("rotateTokenBtn").addEventListener("click", async () => {
+    if (!confirm("Rotate API token? Existing connected devices will need the new token.")) return;
+    try {
+      const data = await apiFetch("/api/auth/rotate-token", { method: "POST" }, true);
+      $("apiToken").value = data.token;
+      saveCredentials();
+      $("pairOutput").textContent = "Token rotated! Update your Android app with the new token.";
+      toast("API token rotated");
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+
+  // --- Data CRUD ---
+  async function loadItems() {
+    const q = encodeURIComponent($("searchItems").value.trim());
+    const cat = encodeURIComponent($("filterCategory").value);
+    try {
+      const data = await apiFetch("/api/items?q=" + q + "&category=" + cat, {}, true);
+      const list = $("itemsList");
+      list.textContent = "";
+      $("itemsCount").textContent = data.count;
+
+      // Update category dropdown
+      const curCat = $("filterCategory").value;
+      const sel = $("filterCategory");
+      sel.textContent = "";
+      sel.appendChild(new Option("All categories", ""));
+      (data.categories || []).forEach((c) => sel.appendChild(new Option(c, c)));
+      sel.value = curCat;
+
+      if (!data.items.length) {
+        list.appendChild(makeEl("div", "item-meta", "No items found. Add your first item above."));
+        return;
+      }
+      data.items.forEach((item) => {
+        const row = makeEl("div", "item-row");
+        const main = makeEl("div", "item-main");
+        const title = makeEl("div", "item-title", item.title);
+        const badges = makeEl("div", "item-meta");
+        badges.appendChild(makeEl("span", "badge", item.category));
+        (item.tags || []).forEach((t) => badges.appendChild(makeEl("span", "badge", "#" + t)));
+        const content = makeEl("div", "", item.content);
+        content.style.whiteSpace = "pre-wrap";
+        content.style.marginTop = "6px";
+        content.style.fontSize = "0.88rem";
+        const meta = makeEl("div", "item-meta", "ID: " + item.id + "  |  Updated: " + item.updated_at);
+        meta.style.marginTop = "6px";
+
+        main.appendChild(title);
+        main.appendChild(badges);
+        if (item.content) main.appendChild(content);
+        main.appendChild(meta);
+
+        const actions = makeEl("div", "row");
+        actions.style.marginTop = "0";
+        const editBtn = makeEl("button", "btn secondary small", "Edit");
+        editBtn.type = "button";
+        editBtn.addEventListener("click", () => {
+          $("editItemId").value = item.id;
+          $("itemTitle").value = item.title;
+          $("itemCategory").value = item.category;
+          $("itemTags").value = (item.tags || []).join(", ");
+          $("itemContent").value = item.content;
+          $("itemFormTitle").textContent = "Edit Item #" + item.id;
+          $("cancelEditBtn").style.display = "inline-flex";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        const delBtn = makeEl("button", "btn danger small", "Delete");
+        delBtn.type = "button";
+        delBtn.addEventListener("click", async () => {
+          if (!confirm("Delete '" + item.title + "'?")) return;
+          try {
+            await apiFetch("/api/items/" + encodeURIComponent(item.id), { method: "DELETE" }, true);
+            toast("Item deleted");
+            loadItems();
+          } catch (err) { toast(err.message, "err"); }
+        });
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(main);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+
+  function resetItemForm() {
+    $("editItemId").value = "";
+    $("itemTitle").value = "";
+    $("itemCategory").value = "general";
+    $("itemTags").value = "";
+    $("itemContent").value = "";
+    $("itemFormTitle").textContent = "Add Data Item";
+    $("cancelEditBtn").style.display = "none";
+  }
+
+  $("cancelEditBtn").addEventListener("click", resetItemForm);
+  $("saveItemBtn").addEventListener("click", async () => {
+    const id = $("editItemId").value.trim();
+    const payload = {
+      title: $("itemTitle").value.trim(),
+      category: $("itemCategory").value.trim() || "general",
+      tags: $("itemTags").value.split(",").map((s) => s.trim()).filter(Boolean),
+      content: $("itemContent").value
+    };
+    if (!payload.title) { toast("Title is required.", "err"); return; }
+    try {
+      if (id) {
+        await apiFetch("/api/items/" + encodeURIComponent(id), { method: "PUT", json: payload }, true);
+        toast("Item updated");
+      } else {
+        await apiFetch("/api/items", { method: "POST", json: payload }, true);
+        toast("Item created");
+      }
+      resetItemForm();
+      loadItems();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+  $("refreshItemsBtn").addEventListener("click", loadItems);
+  $("searchItems").addEventListener("keydown", (e) => { if (e.key === "Enter") loadItems(); });
+  $("filterCategory").addEventListener("change", loadItems);
+  $("exportJsonBtn").addEventListener("click", () => downloadWithAuth("/api/export/json", "securebridge-data.json"));
+  $("exportCsvBtn").addEventListener("click", () => downloadWithAuth("/api/export/csv", "securebridge-data.csv"));
+  $("dlExportJsonTop").addEventListener("click", () => downloadWithAuth("/api/export/json", "securebridge-data.json"));
+  $("dlExportCsvTop").addEventListener("click", () => downloadWithAuth("/api/export/csv", "securebridge-data.csv"));
+
+  // --- Methods ---
+  async function loadMethods() {
+    try {
+      const data = await apiFetch("/api/methods", {}, true);
+      state.methods = data.methods || [];
+      const sel = $("methodSelect");
+      sel.textContent = "";
+      state.methods.forEach((m) => sel.appendChild(new Option(m.name + " (" + m.category + ")", m.name)));
+      updateMethodDesc();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+  function updateMethodDesc() {
+    const name = $("methodSelect").value;
+    const spec = state.methods.find((m) => m.name === name);
+    $("methodDesc").textContent = spec ? spec.description + (spec.example ? "  Example: " + spec.example : "") : "";
+  }
+  $("methodSelect").addEventListener("change", updateMethodDesc);
+  $("refreshMethodsBtn").addEventListener("click", loadMethods);
+  $("runMethodBtn").addEventListener("click", async () => {
+    const method = $("methodSelect").value;
+    const text = $("methodInput").value;
+    let params = {};
+    try {
+      const rawP = $("methodParams").value.trim();
+      params = rawP ? JSON.parse(rawP) : {};
+    } catch (err) {
+      toast("Invalid Params JSON: " + err.message, "err");
+      return;
+    }
+    try {
+      const data = await apiFetch("/api/process", { method: "POST", json: { method, text, params } }, true);
+      $("methodOutput").textContent = JSON.stringify(data, null, 2);
+      toast("Ran " + method);
+    } catch (err) {
+      $("methodOutput").textContent = "Error: " + err.message;
+      toast(err.message, "err");
+    }
+  });
+  $("copyMethodOutBtn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("methodOutput").textContent);
+    toast("Copied output");
+  });
+
+  // --- Files ---
+  async function loadFiles() {
+    try {
+      const data = await apiFetch("/api/files", {}, true);
+      const list = $("filesList");
+      list.textContent = "";
+      $("filesCount").textContent = data.count;
+      if (!data.files.length) {
+        list.appendChild(makeEl("div", "item-meta", "No files uploaded yet."));
+        return;
+      }
+      data.files.forEach((f) => {
+        const row = makeEl("div", "item-row");
+        const main = makeEl("div", "item-main");
+        main.appendChild(makeEl("div", "item-title", f.name));
+        main.appendChild(makeEl("div", "item-meta", fmtBytes(f.size_bytes) + "  |  " + f.uploaded_at));
+        main.appendChild(makeEl("div", "item-meta mono", "SHA-256: " + f.sha256));
+
+        const actions = makeEl("div", "row");
+        actions.style.marginTop = "0";
+        const dl = makeEl("button", "btn small", "Download");
+        dl.type = "button";
+        dl.addEventListener("click", () => downloadWithAuth("/api/files/" + encodeURIComponent(f.id) + "/download", f.name));
+        const del = makeEl("button", "btn danger small", "Delete");
+        del.type = "button";
+        del.addEventListener("click", async () => {
+          if (!confirm("Delete '" + f.name + "'?")) return;
+          try {
+            await apiFetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE" }, true);
+            toast("File deleted");
+            loadFiles();
+          } catch (err) { toast(err.message, "err"); }
+        });
+        actions.appendChild(dl);
+        actions.appendChild(del);
+
+        row.appendChild(main);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+  $("refreshFilesBtn").addEventListener("click", loadFiles);
+  $("uploadFileBtn").addEventListener("click", async () => {
+    const inp = $("fileInput");
+    if (!inp.files || !inp.files.length) { toast("Choose a file first.", "err"); return; }
+    const fd = new FormData();
+    fd.append("file", inp.files[0]);
+    try {
+      await apiFetch("/api/files", { method: "POST", body: fd }, true);
+      inp.value = "";
+      toast("File uploaded");
+      loadFiles();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+
+  // --- System & Logs ---
+  async function loadSystem() {
+    try {
+      const [info, logs] = await Promise.all([
+        apiFetch("/api/info", {}, true),
+        apiFetch("/api/logs?limit=40", {}, true)
+      ]);
+      const grid = $("systemStats");
+      grid.textContent = "";
+      const s = info.system || {};
+      const stats = [
+        ["Host", s.hostname || "-"],
+        ["OS", s.os || "-"],
+        ["CPU", s.cpu_percent !== undefined ? s.cpu_percent + "%" : "n/a"],
+        ["RAM Used", s.ram_used_percent !== undefined ? s.ram_used_percent + "%" : "n/a"],
+        ["Disk Used", s.disk_used_percent !== undefined ? s.disk_used_percent + "%" : "n/a"],
+        ["Uptime", (s.uptime_seconds || 0) + " s"],
+        ["Items", info.counts ? info.counts.items : 0],
+        ["Files", info.counts ? info.counts.files : 0]
+      ];
+      stats.forEach(([k, v]) => {
+        const box = makeEl("div", "stat");
+        box.appendChild(makeEl("div", "label", k));
+        box.appendChild(makeEl("div", "value", String(v)));
+        grid.appendChild(box);
+      });
+
+      const body = $("logsBody");
+      body.textContent = "";
+      (logs.logs || []).forEach((l) => {
+        const tr = document.createElement("tr");
+        [l.timestamp, l.client_ip, l.action, l.status, l.detail].forEach((val) => {
+          tr.appendChild(makeEl("td", "", String(val || "")));
+        });
+        body.appendChild(tr);
+      });
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+  $("refreshSystemBtn").addEventListener("click", loadSystem);
+  $("refreshReleasesBtn").addEventListener("click", loadReleases);
+
+  // --- Init ---
+  const savedTheme = localStorage.getItem(state.themeKey) || "dark";
+  applyTheme(savedTheme);
+
+  const origin = window.location.origin;
+  const savedUrl = localStorage.getItem(state.urlKey);
+  if (/^https?:/i.test(origin)) {
+    $("serverUrl").value = origin;
+  } else if (savedUrl) {
+    $("serverUrl").value = savedUrl;
+  } else {
+    $("serverUrl").value = "http://127.0.0.1:5000";
+  }
+
+  const remembered = localStorage.getItem(state.tokenKey);
+  const sessionTok = sessionStorage.getItem(state.tokenKey);
+  if (remembered) {
+    $("apiToken").value = remembered;
+    $("rememberToken").checked = true;
+  } else if (sessionTok) {
+    $("apiToken").value = sessionTok;
+  }
+
+  checkUrlWarning();
+  loadReleases();
+})();
+</script>
 </body>
 </html>
